@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastrobar Casa e' Tabla | Sistema POS & Inventario</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+
+    <!-- PANTALLA DE LOGIN / REGISTRO DE VENDEDOR -->
+    <div id="vistaAuth" class="min-h-screen flex items-center justify-center px-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+            <div class="text-center space-y-1">
+                <span class="inline-block text-xs uppercase tracking-widest text-amber-400 font-bold bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full">
+                    Sincé, Sucre
+                </span>
+                <h1 class="text-2xl font-extrabold text-white pt-2">Gastrobar Casa e' Tabla</h1>
+                <p class="text-xs text-slate-400">Control de cuentas por cliente, inventario y utilidad en tiempo real</p>
+            </div>
+
+            <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+                <button id="tabLogin" onclick="cambiarTabAuth('login')" class="py-2 rounded-lg bg-amber-600 text-white transition">
+                    Iniciar Sesión
+                </button>
+                <button id="tabRegistro" onclick="cambiarTabAuth('registro')" class="py-2 rounded-lg text-slate-400 hover:text-white transition">
+                    Registrarse (Vendedor)
+                </button>
+            </div>
+
+            <!-- Formulario Login -->
+            <form id="formLogin" onsubmit="hacerLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Usuario</label>
+                    <input id="loginUser" type="text" required placeholder="Ej: admin o tu usuario"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
+                    <input id="loginPass" type="password" required placeholder="••••••••"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                    Entrar al Sistema
+                </button>
+                <p class="text-[11px] text-center text-slate-500">
+                    Admin por defecto: <span class="text-slate-300 font-mono">admin</span> / <span class="text-slate-300 font-mono">admin123</span>
+                </p>
+            </form>
+
+            <!-- Formulario Registro Vendedor -->
+            <form id="formRegistro" onsubmit="hacerRegistro(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Nombre del Vendedor / Cajero</label>
+                    <input id="regNombre" type="text" required placeholder="Ej: Carlos Pérez"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Usuario para ingresar</label>
+                    <input id="regUser" type="text" required placeholder="Ej: carlos"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
+                    <input id="regPass" type="password" required placeholder="Mínimo 4 caracteres"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                    Crear Cuenta de Vendedor
+                </button>
+            </form>
+
+            <div id="authError" class="hidden text-xs text-rose-400 bg-rose-950/60 border border-rose-800 rounded-xl p-3 text-center"></div>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="vistaApp" class="hidden">
+        <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20">
+            <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-extrabold text-sm">
+                        CT
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold text-white">Gastrobar Casa e' Tabla</h1>
+                        <p id="infoUsuario" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span id="badgeWs" class="flex items-center gap-1.5 text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Tiempo real
+                    </span>
+                    <button onclick="cerrarSesion()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-1.5 rounded-xl font-semibold transition">
+                        Salir
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+            <!-- PANEL KPI EXCLUSIVO ADMINISTRADOR -->
+            <section id="panelAdminKpis" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl px-5 py-3.5">
+                    <div>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">
+                            Contadores de la Semana Actual
+                        </h2>
+                        <p class="text-xs text-slate-400">
+                            Al cerrar semana, se guarda la utilidad semanal en el historial y se reinician las ventas y utilidad en $0.
+                        </p>
+                    </div>
+                    <button onclick="cerrarSemanaAdmin()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shrink-0">
+                        Guardar Utilidad y Reiniciar en $0
+                    </button>
+                </div>
+
+                <div id="msgCierreSemana" class="hidden text-xs rounded-xl p-3 bg-emerald-950/70 border border-emerald-800 text-emerald-300"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                        <div class="text-xs uppercase text-slate-400 font-semibold">Ventas de la Semana</div>
+                        <div id="kpiVentas" class="text-2xl font-extrabold text-white mt-1.5">$0</div>
+                        <div id="kpiRecaudado" class="text-xs text-emerald-400 mt-1">Recaudado: $0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-emerald-900/50 rounded-2xl p-5">
+                        <div class="text-xs uppercase text-emerald-400 font-semibold">Utilidad de la Semana</div>
+                        <div id="kpiUtilidad" class="text-2xl font-extrabold text-emerald-400 mt-1.5">$0</div>
+                        <div class="text-xs text-slate-400 mt-1">Ganancia neta del período</div>
+                    </div>
+                    <div class="bg-slate-900 border border-amber-900/50 rounded-2xl p-5">
+                        <div class="text-xs uppercase text-amber-400 font-semibold">Por Cobrar (Clientes)</div>
+                        <div id="kpiCartera" class="text-2xl font-extrabold text-amber-400 mt-1.5">$0</div>
+                        <div class="text-xs text-slate-400 mt-1">Saldo abierto en mesas/clientes</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                        <div class="text-xs uppercase text-slate-400 font-semibold">Inventario (Costo)</div>
+                        <div id="kpiInventario" class="text-2xl font-extrabold text-cyan-400 mt-1.5">$0</div>
+                        <div id="kpiUtilPotencial" class="text-xs text-slate-400 mt-1">Utilidad potencial: $0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN DE CAJA Y CUENTAS POR CLIENTE (ADMIN Y VENDEDOR) -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 h-fit">
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">
+                            Cargar Pedido a Cliente
+                        </h2>
+                        <p class="text-xs text-slate-400">
+                            Escribe el nombre del cliente y suma todos los productos que consuma.
+                        </p>
+                    </div>
+
+                    <form onsubmit="agregarProductoCliente(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1 font-semibold">Nombre del Cliente / Mesa</label>
+                            <input id="inputCliente" list="clientesAbiertosList" type="text" required
+                                placeholder="Ej: Luis, Mesa 4, Carlos..."
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <datalist id="clientesAbiertosList"></datalist>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1 font-semibold">Producto</label>
+                            <select id="selectProducto" required onchange="actualizarPreviewItem()"
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1 font-semibold">Cantidad</label>
+                                <input id="inputCantidad" type="number" min="1" value="1" required oninput="actualizarPreviewItem()"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 flex flex-col justify-center">
+                                <span class="text-[11px] text-slate-400">Subtotal a sumar</span>
+                                <span id="previewSubtotal" class="text-base font-extrabold text-amber-400">$0</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl text-sm transition shadow-lg shadow-amber-950/40">
+                            + Sumar a la Cuenta del Cliente
+                        </button>
+                    </form>
+
+                    <div id="msgPedido" class="hidden text-xs rounded-xl p-3"></div>
+                </div>
+
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-white">
+                                Cuentas por Cliente (En Vivo)
+                            </h2>
+                            <p class="text-xs text-slate-400">Detalle de productos consumidos y saldo pendiente por pagar</p>
+                        </div>
+                        <select id="filtroEstadoCuentas" onchange="renderizarCuentas()"
+                            class="bg-slate-950 border border-slate-700 text-xs rounded-xl px-3 py-1.5 text-slate-200">
+                            <option value="TODAS">Todas las cuentas</option>
+                            <option value="ABIERTA" selected>Pendientes por pagar</option>
+                            <option value="PAGADA">Pagadas</option>
+                        </select>
+                    </div>
+
+                    <div id="contenedorCuentas" class="space-y-4 max-h-[620px] overflow-y-auto pr-1"></div>
+                </div>
+            </section>
+
+            <!-- HISTORIAL DE UTILIDADES SEMANALES (EXCLUSIVO ADMINISTRADOR) -->
+            <section id="panelAdminCierres" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                <div>
+                    <h2 class="text-base font-bold uppercase tracking-wider text-amber-400">
+                        Historial de Utilidades Semanales Guardadas
+                    </h2>
+                    <p class="text-xs text-slate-400">
+                        Registro de cada fin de semana / cierre guardado al reiniciar el contador.
+                    </p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="uppercase bg-slate-950 text-slate-400">
+                            <tr>
+                                <th class="px-3 py-3 rounded-l-lg">Cierre / Etiqueta</th>
+                                <th class="px-3 py-3">Fecha Cierre</th>
+                                <th class="px-3 py-3">Ventas</th>
+                                <th class="px-3 py-3">Recaudado</th>
+                                <th class="px-3 py-3">Por Cobrar</th>
+                                <th class="px-3 py-3 rounded-r-lg text-emerald-400">Utilidad Semanal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCierresSemanales" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECCIÓN DE INVENTARIO Y UTILIDADES (EXCLUSIVO ADMINISTRADOR) -->
+            <section id="panelAdminInventario" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 id="tituloFormAdmin" class="text-base font-bold uppercase tracking-wider text-emerald-400">
+                            Gestión de Inventario, Costos y Utilidad (Administrador)
+                        </h2>
+                        <p class="text-xs text-slate-400">
+                            Haz clic en <strong>Editar</strong> en cualquier producto para actualizar su cantidad sin duplicarlo.
+                        </p>
+                    </div>
+                    <span id="badgeModoEdicion" class="hidden text-xs bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 px-3 py-1 rounded-full font-semibold">
+                        Editando producto existente
+                    </span>
+                </div>
+
+                <form onsubmit="guardarProductoAdmin(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 bg-slate-950 border border-slate-800 p-4 rounded-2xl">
+                    <input id="prodId" type="hidden">
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] text-slate-400 mb-1">Nombre del Producto</label>
+                        <input id="prodNombre" type="text" required placeholder="Ej: Costeñitas"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Cantidad (Stock)</label>
+                        <input id="prodStock" type="number" min="0" required placeholder="292"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Valor de Costo ($)</label>
+                        <input id="prodCosto" type="number" min="0" step="1" required placeholder="1760"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Valor de Venta ($)</label>
+                        <input id="prodVenta" type="number" min="1" step="1" required placeholder="3000"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <div class="lg:col-span-2 flex items-end gap-2">
+                        <button id="btnGuardarProd" type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-xl text-xs transition">
+                            Guardar Producto
+                        </button>
+                        <button id="btnCancelarEdicion" type="button" onclick="limpiarFormularioProducto()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 px-3 rounded-xl text-xs transition">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+
+                <div id="msgAdminProd" class="hidden text-xs rounded-xl p-3 bg-emerald-950/60 border border-emerald-800 text-emerald-300"></div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="uppercase bg-slate-950 text-slate-400">
+                            <tr>
+                                <th class="px-3 py-3 rounded-l-lg">Producto</th>
+                                <th class="px-3 py-3">Stock</th>
+                                <th class="px-3 py-3">Costo Unit.</th>
+                                <th class="px-3 py-3">Precio Venta</th>
+                                <th class="px-3 py-3 text-emerald-400">Utilidad Unit.</th>
+                                <th class="px-3 py-3">Margen</th>
+                                <th class="px-3 py-3">Utilidad en Stock</th>
+                                <th class="px-3 py-3 rounded-r-lg text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaAdminProductos" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL DE COBRO Y CÁLCULO DE CAMBIO / VUELTAS -->
+    <div id="modalCobro" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center px-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-5">
+            <div class="flex items-start justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider text-amber-400 font-bold">Caja y Cambio</span>
+                    <h3 id="cobroClienteTitulo" class="text-lg font-extrabold text-white">Cliente</h3>
+                </div>
+                <button onclick="cerrarModalCobro()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <span class="text-xs text-slate-400">Saldo que debe el cliente:</span>
+                <span id="cobroSaldoTexto" class="text-xl font-extrabold text-amber-400">$0</span>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-xs text-slate-300 font-semibold">Valor del billete / efectivo con que paga</label>
+                <input id="inputBillete" type="number" min="0" step="100" oninput="recalcularCambioModal()"
+                    placeholder="Ej: 50000"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-500">
+                <div class="grid grid-cols-4 gap-2 pt-1">
+                    <button type="button" onclick="setBilleteRapido(10000)" class="bg-slate-800 hover:bg-slate-700 text-xs py-1.5 rounded-lg font-mono text-slate-200">$10.000</button>
+                    <button type="button" onclick="setBilleteRapido(20000)" class="bg-slate-800 hover:bg-slate-700 text-xs py-1.5 rounded-lg font-mono text-slate-200">$20.000</button>
+                    <button type="button" onclick="setBilleteRapido(50000)" class="bg-slate-800 hover:bg-slate-700 text-xs py-1.5 rounded-lg font-mono text-slate-200">$50.000</button>
+                    <button type="button" onclick="setBilleteRapido(100000)" class="bg-slate-800 hover:bg-slate-700 text-xs py-1.5 rounded-lg font-mono text-slate-200">$100.000</button>
+                </div>
+            </div>
+
+            <div class="bg-emerald-950/40 border border-emerald-700/50 rounded-xl p-4 flex items-center justify-between">
+                <span class="text-xs text-emerald-200 font-semibold">Cambio a devolver al cliente:</span>
+                <span id="cobroCambioTexto" class="text-2xl font-extrabold text-emerald-400">$0</span>
+            </div>
+
+            <div id="cobroAlerta" class="hidden text-xs text-rose-400 bg-rose-950/60 border border-rose-800 rounded-xl p-2.5"></div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button type="button" onclick="confirmarPagoModal(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition">
+                    Pagar Saldo Total
+                </button>
+                <button type="button" onclick="confirmarPagoModal(false)" class="bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition">
+                    Registrar como Abono
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('cet_token') || '';
+        let usuario = JSON.parse(localStorage.getItem('cet_user') || 'null');
+        let productosCache = [];
+        let cuentasCache = [];
+        let socket = null;
+        let cuentaCobroActiva = null;
+
+        const formatoCOP = (val) => '$' + Math.round(val || 0).toLocaleString('es-CO');
+
+        function cambiarTabAuth(tab) {
+            document.getElementById('authError').classList.add('hidden');
+            if (tab === 'login') {
+                document.getElementById('formLogin').classList.remove('hidden');
+                document.getElementById('formRegistro').classList.add('hidden');
+                document.getElementById('tabLogin').className = 'py-2 rounded-lg bg-amber-600 text-white transition';
+                document.getElementById('tabRegistro').className = 'py-2 rounded-lg text-slate-400 hover:text-white transition';
+            } else {
+                document.getElementById('formLogin').classList.add('hidden');
+                document.getElementById('formRegistro').classList.remove('hidden');
+                document.getElementById('tabRegistro').className = 'py-2 rounded-lg bg-emerald-600 text-white transition';
+                document.getElementById('tabLogin').className = 'py-2 rounded-lg text-slate-400 hover:text-white transition';
+            }
+        }
+
+        async function hacerLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPass').value;
+            const resp = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                mostrarErrorAuth(data.detail || 'Error al iniciar sesión');
+                return;
+            }
+            iniciarSesionLocal(data.token, data.usuario);
+        }
+
+        async function hacerRegistro(e) {
+            e.preventDefault();
+            const nombre = document.getElementById('regNombre').value;
+            const username = document.getElementById('regUser').value;
+            const password = document.getElementById('regPass').value;
+            const resp = await fetch('/api/auth/registro', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nombre, username, password })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                mostrarErrorAuth(data.detail || 'Error al registrar vendedor');
+                return;
+            }
+            iniciarSesionLocal(data.token, data.usuario);
+        }
+
+        function mostrarErrorAuth(msg) {
+            const box = document.getElementById('authError');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function iniciarSesionLocal(t, u) {
+            token = t;
+            usuario = u;
+            localStorage.setItem('cet_token', t);
+            localStorage.setItem('cet_user', JSON.stringify(u));
+            arrancarApp();
+        }
+
+        function cerrarSesion() {
+            localStorage.removeItem('cet_token');
+            localStorage.removeItem('cet_user');
+            token = '';
+            usuario = null;
+            if (socket) socket.close();
+            document.getElementById('vistaApp').classList.add('hidden');
+            document.getElementById('vistaAuth').classList.remove('hidden');
+        }
+
+        async function apiFetch(url, options = {}) {
+            options.headers = {
+                ...(options.headers || {}),
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+            const resp = await fetch(url, options);
+            if (resp.status === 401) {
+                cerrarSesion();
+                throw new Error('Sesión expirada');
+            }
+            return resp;
+        }
+
+        function conectarWebSocket() {
+            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            socket = new WebSocket(`${proto}://${location.host}/ws`);
+            socket.onmessage = () => {
+                cargarTodo();
+            };
+            socket.onclose = () => {
+                if (token) setTimeout(conectarWebSocket, 2500);
+            };
+        }
+
+        async function arrancarApp() {
+            document.getElementById('vistaAuth').classList.add('hidden');
+            document.getElementById('vistaApp').classList.remove('hidden');
+
+            const etiquetaRol = usuario.rol === 'admin' ? 'ADMINISTRADOR' : 'VENDEDOR / CAJA';
+            document.getElementById('infoUsuario').textContent = `${usuario.nombre} (${etiquetaRol})`;
+
+            const esAdmin = usuario.rol === 'admin';
+            document.getElementById('panelAdminKpis').classList.toggle('hidden', !esAdmin);
+            document.getElementById('panelAdminCierres').classList.toggle('hidden', !esAdmin);
+            document.getElementById('panelAdminInventario').classList.toggle('hidden', !esAdmin);
+
+            conectarWebSocket();
+            await cargarTodo();
+        }
+
+        async function cargarTodo() {
+            await Promise.all([cargarProductos(), cargarCuentas()]);
+            if (usuario && usuario.rol === 'admin') {
+                await Promise.all([cargarResumenAdmin(), cargarCierresSemanales()]);
+            }
+        }
+
+        async function cargarProductos() {
+            const resp = await apiFetch('/api/productos');
+            productosCache = await resp.json();
+
+            const sel = document.getElementById('selectProducto');
+            const seleccionadoPrevio = sel.value;
+            sel.innerHTML = '';
+            productosCache.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.nombre} — ${formatoCOP(p.precio_venta)} (Disp: ${p.stock_actual})`;
+                if (p.stock_actual <= 0) opt.disabled = true;
+                sel.appendChild(opt);
+            });
+            if (seleccionadoPrevio) sel.value = seleccionadoPrevio;
+            actualizarPreviewItem();
+
+            if (usuario && usuario.rol === 'admin') {
+                const tbody = document.getElementById('tablaAdminProductos');
+                tbody.innerHTML = '';
+                productosCache.forEach(p => {
+                    const alertaStock = p.stock_actual === 0
+                        ? 'text-rose-400 font-bold'
+                        : p.stock_actual <= 3 ? 'text-amber-400 font-bold' : 'text-slate-200';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-800/40">
+                            <td class="px-3 py-2.5 font-semibold text-white">${p.nombre}</td>
+                            <td class="px-3 py-2.5 font-mono ${alertaStock}">${p.stock_actual}</td>
+                            <td class="px-3 py-2.5 font-mono text-slate-300">${formatoCOP(p.costo_unitario)}</td>
+                            <td class="px-3 py-2.5 font-mono text-white">${formatoCOP(p.precio_venta)}</td>
+                            <td class="px-3 py-2.5 font-mono font-bold text-emerald-400">+${formatoCOP(p.utilidad_unitaria)}</td>
+                            <td class="px-3 py-2.5 font-mono text-cyan-400">${p.margen_pct}%</td>
+                            <td class="px-3 py-2.5 font-mono text-emerald-300">${formatoCOP(p.utilidad_potencial_stock)}</td>
+                            <td class="px-3 py-2.5 text-right">
+                                <button type="button" onclick="precargarEdicionProducto(${p.id})"
+                                    class="bg-cyan-700/80 hover:bg-cyan-600 text-white font-semibold px-3 py-1 rounded-lg transition">
+                                    Editar
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function precargarEdicionProducto(id) {
+            const p = productosCache.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('prodId').value = p.id;
+            document.getElementById('prodNombre').value = p.nombre;
+            document.getElementById('prodStock').value = p.stock_actual;
+            document.getElementById('prodCosto').value = p.costo_unitario;
+            document.getElementById('prodVenta').value = p.precio_venta;
+            document.getElementById('btnGuardarProd').textContent = 'Actualizar Producto';
+            document.getElementById('btnCancelarEdicion').classList.remove('hidden');
+            document.getElementById('badgeModoEdicion').classList.remove('hidden');
+            document.getElementById('prodStock').focus();
+        }
+
+        function limpiarFormularioProducto() {
+            document.getElementById('prodId').value = '';
+            document.getElementById('prodNombre').value = '';
+            document.getElementById('prodStock').value = '';
+            document.getElementById('prodCosto').value = '';
+            document.getElementById('prodVenta').value = '';
+            document.getElementById('btnGuardarProd').textContent = 'Guardar Producto';
+            document.getElementById('btnCancelarEdicion').classList.add('hidden');
+            document.getElementById('badgeModoEdicion').classList.add('hidden');
+        }
+
+        function actualizarPreviewItem() {
+            const prodId = parseInt(document.getElementById('selectProducto').value || '0');
+            const cant = parseInt(document.getElementById('inputCantidad').value || '0');
+            const prod = productosCache.find(p => p.id === prodId);
+            const sub = prod ? prod.precio_venta * Math.max(0, cant) : 0;
+            document.getElementById('previewSubtotal').textContent = formatoCOP(sub);
+        }
+
+        async function agregarProductoCliente(e) {
+            e.preventDefault();
+            const cliente = document.getElementById('inputCliente').value;
+            const producto_id = parseInt(document.getElementById('selectProducto').value);
+            const cantidad = parseInt(document.getElementById('inputCantidad').value);
+
+            const resp = await apiFetch('/api/cuentas/agregar-item', {
+                method: 'POST',
+                body: JSON.stringify({ cliente, producto_id, cantidad })
+            });
+            const data = await resp.json();
+            const box = document.getElementById('msgPedido');
+            box.classList.remove('hidden');
+
+            if (!resp.ok) {
+                box.className = 'text-xs rounded-xl p-3 bg-rose-950/70 border border-rose-800 text-rose-300';
+                box.textContent = data.detail || 'Error al agregar producto';
+                return;
+            }
+
+            box.className = 'text-xs rounded-xl p-3 bg-emerald-950/70 border border-emerald-800 text-emerald-300';
+            box.textContent = data.mensaje;
+            document.getElementById('inputCantidad').value = 1;
+            await cargarTodo();
+        }
+
+        async function cargarCuentas() {
+            const resp = await apiFetch('/api/cuentas');
+            cuentasCache = await resp.json();
+
+            const dl = document.getElementById('clientesAbiertosList');
+            dl.innerHTML = '';
+            cuentasCache.filter(c => c.estado === 'ABIERTA').forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.cliente;
+                dl.appendChild(opt);
+            });
+
+            renderizarCuentas();
+        }
+
+        function renderizarCuentas() {
+            const filtro = document.getElementById('filtroEstadoCuentas').value;
+            const cont = document.getElementById('contenedorCuentas');
+            cont.innerHTML = '';
+
+            const filtradas = cuentasCache.filter(c => filtro === 'TODAS' || c.estado === filtro);
+            if (filtradas.length === 0) {
+                cont.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">No hay cuentas en esta categoría.</div>';
+                return;
+            }
+
+            filtradas.forEach(c => {
+                const esAbierta = c.estado === 'ABIERTA';
+                const badge = esAbierta
+                    ? `<span class="text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded-full">DEBE ${formatoCOP(c.saldo_pendiente)}</span>`
+                    : `<span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">PAGADA</span>`;
+
+                const filasItems = c.items.map(it => `
+                    <li class="flex justify-between text-xs py-1 border-b border-slate-800/70">
+                        <span class="text-slate-200"><strong class="text-amber-400">${it.cantidad}x</strong> ${it.producto_nombre}</span>
+                        <span class="font-mono text-slate-300">${formatoCOP(it.subtotal)}</span>
+                    </li>
+                `).join('');
+
+                const lineaUtilidadAdmin = (usuario && usuario.rol === 'admin')
+                    ? `<div class="text-[11px] text-emerald-400 font-semibold mt-1">Utilidad generada en esta cuenta: +${formatoCOP(c.total_utilidad)}</div>`
+                    : '';
+
+                const accionesPago = esAbierta ? `
+                    <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-800">
+                        <button onclick="seleccionarClienteRapido('${c.cliente.replace(/'/g, "\\'")}')"
+                            class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-1.5 rounded-lg font-semibold">
+                            + Agregar más
+                        </button>
+                        <button onclick="abrirModalCobro(${c.id})"
+                            class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-lg font-semibold">
+                            Cobrar / Calcular Cambio
+                        </button>
+                    </div>
+                ` : '';
+
+                cont.innerHTML += `
+                    <div class="bg-slate-950 border ${esAbierta ? 'border-amber-900/50' : 'border-slate-800'} rounded-2xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-white">${c.cliente}</h3>
+                                <p class="text-[11px] text-slate-500">Atendido por: ${c.vendedor_nombre} • ${c.actualizado_en}</p>
+                            </div>
+                            ${badge}
+                        </div>
+
+                        <ul class="space-y-0.5">${filasItems}</ul>
+
+                        <div class="flex flex-wrap justify-between items-center text-xs pt-1">
+                            <span class="text-slate-400">Total cuenta: <strong class="text-white">${formatoCOP(c.total_venta)}</strong> • Abonado: <strong class="text-emerald-400">${formatoCOP(c.total_pagado)}</strong></span>
+                            <span class="text-sm font-extrabold ${esAbierta ? 'text-amber-400' : 'text-emerald-400'}">
+                                Debe: ${formatoCOP(c.saldo_pendiente)}
+                            </span>
+                        </div>
+                        ${lineaUtilidadAdmin}
+                        ${accionesPago}
+                    </div>
+                `;
+            });
+        }
+
+        function seleccionarClienteRapido(nombre) {
+            document.getElementById('inputCliente').value = nombre;
+            document.getElementById('selectProducto').focus();
+        }
+
+        function abrirModalCobro(cuentaId) {
+            const cuenta = cuentasCache.find(c => c.id === cuentaId);
+            if (!cuenta) return;
+            cuentaCobroActiva = cuenta;
+            document.getElementById('cobroClienteTitulo').textContent = cuenta.cliente;
+            document.getElementById('cobroSaldoTexto').textContent = formatoCOP(cuenta.saldo_pendiente);
+            document.getElementById('inputBillete').value = '';
+            document.getElementById('cobroCambioTexto').textContent = '$0';
+            document.getElementById('cobroAlerta').classList.add('hidden');
+            document.getElementById('modalCobro').classList.remove('hidden');
+            document.getElementById('inputBillete').focus();
+        }
+
+        function cerrarModalCobro() {
+            cuentaCobroActiva = null;
+            document.getElementById('modalCobro').classList.add('hidden');
+        }
+
+        function setBilleteRapido(valor) {
+            document.getElementById('inputBillete').value = valor;
+            recalcularCambioModal();
+        }
+
+        function recalcularCambioModal() {
+            if (!cuentaCobroActiva) return;
+            const saldo = parseFloat(cuentaCobroActiva.saldo_pendiente || 0);
+            const billete = parseFloat(document.getElementById('inputBillete').value || '0');
+            const cambio = billete > saldo ? billete - saldo : 0;
+            document.getElementById('cobroCambioTexto').textContent = formatoCOP(cambio);
+        }
+
+        async function confirmarPagoModal(esTotal) {
+            if (!cuentaCobroActiva) return;
+            const saldo = parseFloat(cuentaCobroActiva.saldo_pendiente || 0);
+            const billete = parseFloat(document.getElementById('inputBillete').value || '0');
+            const alerta = document.getElementById('cobroAlerta');
+
+            if (isNaN(billete) || billete <= 0) {
+                alerta.textContent = 'Ingresa el valor del billete con el que paga el cliente.';
+                alerta.classList.remove('hidden');
+                return;
+            }
+
+            if (esTotal && billete < saldo) {
+                alerta.textContent = `El billete (${formatoCOP(billete)}) es menor a lo que debe (${formatoCOP(saldo)}). Usa "Registrar como Abono" si es un pago parcial.`;
+                alerta.classList.remove('hidden');
+                return;
+            }
+
+            const montoRegistrar = esTotal ? saldo : Math.min(billete, saldo);
+            const resp = await apiFetch(`/api/cuentas/${cuentaCobroActiva.id}/abonar`, {
+                method: 'POST',
+                body: JSON.stringify({ monto: montoRegistrar, metodo_pago: 'Efectivo' })
+            });
+
+            if (!resp.ok) {
+                const err = await resp.json();
+                alerta.textContent = err.detail || 'Error al registrar el pago.';
+                alerta.classList.remove('hidden');
+                return;
+            }
+
+            cerrarModalCobro();
+            await cargarTodo();
+        }
+
+        async function guardarProductoAdmin(e) {
+            e.preventDefault();
+            const idRaw = document.getElementById('prodId').value;
+            const payload = {
+                id: idRaw ? parseInt(idRaw) : null,
+                nombre: document.getElementById('prodNombre').value,
+                stock_actual: parseInt(document.getElementById('prodStock').value),
+                costo_unitario: parseFloat(document.getElementById('prodCosto').value),
+                precio_venta: parseFloat(document.getElementById('prodVenta').value)
+            };
+
+            const resp = await apiFetch('/api/productos', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                const msg = document.getElementById('msgAdminProd');
+                msg.textContent = data.mensaje;
+                msg.classList.remove('hidden');
+                limpiarFormularioProducto();
+                await cargarTodo();
+            }
+        }
+
+        async function cargarResumenAdmin() {
+            const resp = await apiFetch('/api/admin/resumen');
+            const data = await resp.json();
+            document.getElementById('kpiVentas').textContent = formatoCOP(data.ventas_totales);
+            document.getElementById('kpiRecaudado').textContent = `Recaudado: ${formatoCOP(data.recaudado_total)}`;
+            document.getElementById('kpiUtilidad').textContent = formatoCOP(data.utilidad_total);
+            document.getElementById('kpiCartera').textContent = formatoCOP(data.cartera_pendiente);
+            document.getElementById('kpiInventario').textContent = formatoCOP(data.valor_inventario);
+            document.getElementById('kpiUtilPotencial').textContent = `Utilidad potencial: ${formatoCOP(data.utilidad_potencial)}`;
+        }
+
+        async function cargarCierresSemanales() {
+            const resp = await apiFetch('/api/admin/cierres-semanales');
+            const cierres = await resp.json();
+            const tbody = document.getElementById('tablaCierresSemanales');
+            tbody.innerHTML = '';
+
+            if (cierres.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-4 text-center text-slate-500">Aún no hay cierres semanales guardados.</td></tr>`;
+                return;
+            }
+
+            cierres.forEach(c => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="px-3 py-2.5 font-semibold text-white">${c.etiqueta}</td>
+                        <td class="px-3 py-2.5 font-mono text-slate-400">${c.cerrado_en}</td>
+                        <td class="px-3 py-2.5 font-mono text-slate-200">${formatoCOP(c.ventas_totales)}</td>
+                        <td class="px-3 py-2.5 font-mono text-cyan-300">${formatoCOP(c.recaudado_total)}</td>
+                        <td class="px-3 py-2.5 font-mono text-amber-400">${formatoCOP(c.cartera_pendiente)}</td>
+                        <td class="px-3 py-2.5 font-mono font-bold text-emerald-400">+${formatoCOP(c.utilidad_total)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function cerrarSemanaAdmin() {
+            const etiqueta = prompt('Etiqueta para este cierre semanal (opcional, ej: Fin de semana 21-22 Nov):');
+            if (etiqueta === null) return;
+
+            const resp = await apiFetch('/api/admin/cerrar-semana', {
+                method: 'POST',
+                body: JSON.stringify({ etiqueta })
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                const box = document.getElementById('msgCierreSemana');
+                box.textContent = data.mensaje;
+                box.classList.remove('hidden');
+                await cargarTodo();
+            }
+        }
+
+        if (token && usuario) {
+            arrancarApp();
+        }
+    </script>
+</body>
+</html>
